@@ -1,24 +1,46 @@
-import { NextResponse } from "next/server";
-import {
-  MAX_MESSAGE_LENGTH,
-  channelForRoom,
-  cleanName,
-  isValidRoomSlug,
-  type ChatMessage,
-} from "@/lib/chat";
+import { NextResponse, type NextRequest } from "next/server";
+import { MAX_MESSAGE_LENGTH, channelForRoom, isValidRoomSlug, type ChatMessage } from "@/lib/chat";
+import { getSessionUser } from "@/lib/auth";
+import { listMessages, saveMessage } from "@/lib/messages";
 import { getPusherServer } from "@/lib/pusher-server";
 
-// Messages go through the server (not client events) so they are validated and
-// timestamped in one place, and so persistence can be added here later.
+export const dynamic = "force-dynamic";
+
+const signInRequired = () => NextResponse.json({ error: "Sign in required" }, { status: 401 });
+
+// GET /api/messages?room=general[&before=<ISO timestamp>] → { messages (oldest first), hasMore }
+export async function GET(request: NextRequest) {
+  if (!(await getSessionUser(request))) return signInRequired();
+
+  const room = request.nextUrl.searchParams.get("room") ?? "";
+  const beforeParam = request.nextUrl.searchParams.get("before");
+  const before = beforeParam ? new Date(beforeParam) : undefined;
+
+  if (!isValidRoomSlug(room) || (before && Number.isNaN(before.getTime()))) {
+    return NextResponse.json({ error: "Invalid room or cursor" }, { status: 400 });
+  }
+
+  try {
+    return NextResponse.json(await listMessages(room, before));
+  } catch (error) {
+    console.error("Failed to load history", error);
+    return NextResponse.json({ error: "Couldn't load message history" }, { status: 503 });
+  }
+}
+
+// POST /api/messages { room, text }: the sender comes from the session; any userId/name
+// in the body is ignored. Saves to MongoDB first, then broadcasts over Pusher, so
+// everything people saw live is also in the history.
 export async function POST(request: Request) {
+  const user = await getSessionUser(request);
+  if (!user) return signInRequired();
+
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const room = typeof body?.room === "string" ? body.room : "";
-  const userId = typeof body?.userId === "string" ? body.userId : "";
-  const name = cleanName(body?.name);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
 
-  if (!isValidRoomSlug(room) || !userId || userId.length > 64 || !name) {
-    return NextResponse.json({ error: "Invalid sender or room" }, { status: 400 });
+  if (!isValidRoomSlug(room)) {
+    return NextResponse.json({ error: "Invalid room" }, { status: 400 });
   }
   if (!text || text.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json(
@@ -29,11 +51,19 @@ export async function POST(request: Request) {
 
   const message: ChatMessage = {
     id: crypto.randomUUID(),
-    userId,
-    name,
+    userId: user.id,
+    name: user.name,
+    image: user.image,
     text,
     sentAt: new Date().toISOString(),
   };
+
+  try {
+    await saveMessage(room, message);
+  } catch (error) {
+    console.error("Failed to save message", error);
+    return NextResponse.json({ error: "Message couldn't be saved. Try again." }, { status: 503 });
+  }
 
   await getPusherServer().trigger(channelForRoom(room), "message", message);
   return NextResponse.json(message, { status: 201 });

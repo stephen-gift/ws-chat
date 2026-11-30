@@ -9,6 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@vercel/functions": "^3.12.0",
+    "better-auth": "^1.7.29",
+    "mongodb": "^7.9.1",
     "next": "^15.5.29",
     "pusher": "^5.2.0",
     "pusher-js": "^8.4.0",

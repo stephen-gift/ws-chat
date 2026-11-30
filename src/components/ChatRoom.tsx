@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MAX_MESSAGE_LENGTH, channelForRoom, type ChatMessage, type ChatUser } from "@/lib/chat";
-import { useIdentity } from "@/lib/identity";
+import { useSession } from "@/lib/auth-client";
 import { getPusherClient } from "@/lib/pusher-client";
 import { Avatar } from "./Avatar";
 
-type Member = { id: string; info: { name: string } };
+type Member = { id: string; info: { name: string; image: string | null } };
 type TimelineItem =
   | { kind: "message"; message: ChatMessage }
   | { kind: "notice"; id: string; text: string };
@@ -19,9 +19,25 @@ const TYPING_DISPLAY_TIMEOUT = 3000;
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
+type HistoryPage = { messages: ChatMessage[]; hasMore: boolean };
+
+async function fetchHistory(room: string, before?: string): Promise<HistoryPage> {
+  const params = new URLSearchParams({ room });
+  if (before) params.set("before", before);
+  const res = await fetch(`/api/messages?${params}`);
+  if (!res.ok) throw new Error(`History request failed (${res.status})`);
+  return res.json() as Promise<HistoryPage>;
+}
+
 export function ChatRoom({ room }: { room: string }) {
   const router = useRouter();
-  const { user, ready } = useIdentity();
+  const { data: session, isPending } = useSession();
+  // Effects key off the user id, not the session object: Better Auth refetches the
+  // session on window focus, and we don't want that to resubscribe or reload history.
+  const userId = session?.user.id ?? null;
+  const user: ChatUser | null = session
+    ? { id: session.user.id, name: session.user.name, image: session.user.image ?? null }
+    : null;
   const [status, setStatus] = useState<Status>("connecting");
   const [members, setMembers] = useState<ChatUser[]>([]);
   const [timeline, setTimeline] = useState<TimelineItem[]>([]);
@@ -30,20 +46,26 @@ export function ChatRoom({ room }: { room: string }) {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [showMembers, setShowMembers] = useState(false);
+  const [history, setHistory] = useState<ChatMessage[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [historyState, setHistoryState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const channelRef = useRef<ReturnType<ReturnType<typeof getPusherClient>["subscribe"]> | null>(null);
   const lastTypingSent = useRef(0);
   const typingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const membersRef = useRef<ChatUser[]>([]);
+  membersRef.current = members;
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // No identity yet: send them to the lobby with this room pre-filled.
+  // Signed out (e.g. the session expired): back to the lobby with this room pre-filled.
   useEffect(() => {
-    if (ready && !user) router.replace(`/?room=${room}`);
-  }, [ready, user, room, router]);
+    if (!isPending && !userId) router.replace(`/?room=${room}`);
+  }, [isPending, userId, room, router]);
 
   useEffect(() => {
-    if (!user) return;
-    const pusher = getPusherClient(user);
+    if (!userId) return;
+    const pusher = getPusherClient(userId);
     const channelName = channelForRoom(room);
     const channel = pusher.subscribe(channelName);
     channelRef.current = channel;
@@ -52,7 +74,7 @@ export function ChatRoom({ room }: { room: string }) {
 
     const notice = (text: string) =>
       setTimeline((t) => [...t, { kind: "notice", id: crypto.randomUUID(), text }]);
-    const toUser = (m: Member): ChatUser => ({ id: m.id, name: m.info.name });
+    const toUser = (m: Member): ChatUser => ({ id: m.id, name: m.info.name, image: m.info.image ?? null });
     const clearTyping = (id: string) => {
       clearTimeout(typingTimers.current[id]);
       setTyping((t) => {
@@ -87,10 +109,15 @@ export function ChatRoom({ room }: { room: string }) {
       clearTyping(message.userId);
       setTimeline((t) => [...t, { kind: "message", message }]);
     });
-    channel.bind("client-typing", ({ userId, name }: { userId: string; name: string }) => {
-      clearTimeout(typingTimers.current[userId]);
-      setTyping((t) => ({ ...t, [userId]: name }));
-      typingTimers.current[userId] = setTimeout(() => clearTyping(userId), TYPING_DISPLAY_TIMEOUT);
+    // Pusher stamps client events on presence channels with the sender's authenticated
+    // user_id, so we trust that rather than anything in the payload.
+    channel.bind("client-typing", (_data: unknown, metadata?: { user_id?: string }) => {
+      const senderId = metadata?.user_id;
+      const name = membersRef.current.find((m) => m.id === senderId)?.name;
+      if (!senderId || !name) return;
+      clearTimeout(typingTimers.current[senderId]);
+      setTyping((t) => ({ ...t, [senderId]: name }));
+      typingTimers.current[senderId] = setTimeout(() => clearTyping(senderId), TYPING_DISPLAY_TIMEOUT);
     });
 
     // Show "Connecting…" while the socket is down; subscription_succeeded flips it back to live.
@@ -108,11 +135,49 @@ export function ChatRoom({ room }: { room: string }) {
       Object.values(timers).forEach(clearTimeout);
       setTyping({});
     };
-  }, [user, room]);
+  }, [userId, room]);
 
+  // Saved history for this room. Live messages that arrive while this loads are
+  // de-duplicated by id when rendering, so nothing shows twice.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    setHistory([]);
+    setHasMore(false);
+    setHistoryState("loading");
+    fetchHistory(room)
+      .then((page) => {
+        if (cancelled) return;
+        setHistory(page.messages);
+        setHasMore(page.hasMore);
+        setHistoryState("ready");
+      })
+      .catch(() => !cancelled && setHistoryState("error"));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, room]);
+
+  // Stick to the bottom for new live items and once history first arrives,
+  // but not when older pages are prepended.
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [timeline.length]);
+  }, [timeline.length, historyState]);
+
+  async function loadOlder() {
+    const oldest = history[0];
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await fetchHistory(room, oldest.sentAt);
+      setHistory((h) => [...page.messages, ...h]);
+      setHasMore(page.hasMore);
+    } catch {
+      // Leave the button in place so they can retry.
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   function announceTyping() {
     const now = Date.now();
@@ -120,7 +185,7 @@ export function ChatRoom({ room }: { room: string }) {
     lastTypingSent.current = now;
     try {
       // Requires "client events" to be enabled in the Pusher app settings.
-      channelRef.current.trigger("client-typing", { userId: user.id, name: user.name });
+      channelRef.current.trigger("client-typing", {});
     } catch {
       // Typing is best-effort.
     }
@@ -135,7 +200,7 @@ export function ChatRoom({ room }: { room: string }) {
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ room, userId: user.id, name: user.name, text }),
+        body: JSON.stringify({ room, text }),
       });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error);
       setDraft("");
@@ -147,6 +212,12 @@ export function ChatRoom({ room }: { room: string }) {
   }
 
   if (!user) return null;
+
+  const historyIds = new Set(history.map((m) => m.id));
+  const items: TimelineItem[] = [
+    ...history.map((message) => ({ kind: "message" as const, message })),
+    ...timeline.filter((item) => item.kind === "notice" || !historyIds.has(item.message.id)),
+  ];
 
   const typingNames = Object.entries(typing)
     .filter(([id]) => id !== user.id)
@@ -184,8 +255,22 @@ export function ChatRoom({ room }: { room: string }) {
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="mx-auto mb-2 max-w-3xl text-center text-xs text-zinc-400">
+            {historyState === "loading" && "Loading messages…"}
+            {historyState === "error" && "Couldn't load earlier messages."}
+            {historyState === "ready" && hasMore && (
+              <button
+                type="button"
+                onClick={loadOlder}
+                disabled={loadingOlder}
+                className="rounded-full border border-zinc-200 px-3 py-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                {loadingOlder ? "Loading…" : "Load earlier messages"}
+              </button>
+            )}
+          </div>
           <ol className="mx-auto flex max-w-3xl flex-col gap-1">
-            {timeline.map((item, i) => {
+            {items.map((item, i) => {
               if (item.kind === "notice") {
                 return (
                   <li key={item.id} className="my-2 text-center text-xs text-zinc-400">
@@ -195,11 +280,11 @@ export function ChatRoom({ room }: { room: string }) {
               }
               const m = item.message;
               const mine = m.userId === user.id;
-              const prev = timeline[i - 1];
+              const prev = items[i - 1];
               const grouped = prev?.kind === "message" && prev.message.userId === m.userId;
               return (
                 <li key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "" : "mt-3"}`}>
-                  {!mine && (grouped ? <span className="w-7 shrink-0" /> : <Avatar name={m.name} seed={m.userId} size="sm" />)}
+                  {!mine && (grouped ? <span className="w-7 shrink-0" /> : <Avatar name={m.name} seed={m.userId} image={m.image} size="sm" />)}
                   <div className={`flex max-w-[75%] flex-col ${mine ? "items-end" : "items-start"}`}>
                     {!grouped && (
                       <span className="mb-1 px-1 text-xs text-zinc-500">
@@ -287,7 +372,7 @@ export function ChatRoom({ room }: { room: string }) {
         <ul className="space-y-2">
           {members.map((m) => (
             <li key={m.id} className="flex items-center gap-2.5">
-              <Avatar name={m.name} seed={m.id} size="sm" />
+              <Avatar name={m.name} seed={m.id} image={m.image} size="sm" />
               <span className="truncate text-sm text-zinc-800 dark:text-zinc-200">
                 {m.name}
                 {m.id === user.id && <span className="text-zinc-400"> (you)</span>}

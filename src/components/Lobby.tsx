@@ -2,20 +2,30 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DEFAULT_ROOMS, MAX_NAME_LENGTH, toRoomSlug, type RoomSummary } from "@/lib/chat";
-import { useIdentity } from "@/lib/identity";
+import { DEFAULT_ROOMS, toRoomSlug, type RoomSummary } from "@/lib/chat";
+import { signInWithGoogle, signOut, useSession } from "@/lib/auth-client";
+import { disconnectPusher } from "@/lib/pusher-client";
+import { Avatar } from "./Avatar";
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
 
 export function Lobby({ initialRoom }: { initialRoom: string | null }) {
   const router = useRouter();
-  const { user, ready, saveName } = useIdentity();
-  const [name, setName] = useState("");
+  const { data: session, isPending } = useSession();
+  const user = session?.user;
   const [room, setRoom] = useState(initialRoom ?? "");
   const [activeRooms, setActiveRooms] = useState<RoomSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (ready && user) setName(user.name);
-  }, [ready, user]);
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,15 +42,34 @@ export function Lobby({ initialRoom }: { initialRoom: string | null }) {
     };
   }, []);
 
+  async function startSignIn(target?: string) {
+    setSigningIn(true);
+    setError(null);
+    const { error } = await signInWithGoogle(target ? `/room/${target}` : "/");
+    // On success the browser is already navigating to Google.
+    if (error) {
+      setSigningIn(false);
+      setError(error.message ?? "Couldn't start Google sign-in.");
+    }
+  }
+
   function join(target: string) {
     const slug = toRoomSlug(target);
-    if (!saveName(name)) return setError("Pick a display name first.");
     if (!slug) return setError("Room names can use letters, numbers and dashes.");
+    if (!user) return startSignIn(slug);
     router.push(`/room/${slug}`);
+  }
+
+  async function handleSignOut() {
+    disconnectPusher();
+    await signOut();
+    router.refresh();
   }
 
   const countFor = (slug: string) => activeRooms.find((r) => r.slug === slug)?.userCount ?? 0;
   const otherActive = activeRooms.filter((r) => !DEFAULT_ROOMS.includes(r.slug));
+  const inputClass =
+    "min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-zinc-50 px-4 py-10 dark:bg-zinc-950">
@@ -50,30 +79,40 @@ export function Lobby({ initialRoom }: { initialRoom: string | null }) {
             💬
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">WS Chat</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pick a name, choose a room, start talking.</p>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            {user ? "Choose a room and start talking." : "Sign in to join the conversation."}
+          </p>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            join(room);
-          }}
-          className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <label className="block">
-            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Display name</span>
-            <input
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setError(null);
-              }}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder="e.g. Ada"
-              autoFocus
-              className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </label>
+        <div className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          {isPending ? (
+            <div className="h-11 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+          ) : user ? (
+            <div className="flex items-center gap-3">
+              <Avatar name={user.name} seed={user.id} image={user.image} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{user.name}</p>
+                <p className="truncate text-xs text-zinc-500">{user.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="rounded-md px-2.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startSignIn(initialRoom ?? undefined)}
+              disabled={signingIn}
+              className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            >
+              <GoogleIcon />
+              {signingIn ? "Redirecting to Google…" : "Continue with Google"}
+            </button>
+          )}
 
           <div>
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Rooms</span>
@@ -108,7 +147,13 @@ export function Lobby({ initialRoom }: { initialRoom: string | null }) {
             )}
           </div>
 
-          <div className="flex gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              join(room);
+            }}
+            className="flex gap-2"
+          >
             <input
               value={room}
               onChange={(e) => {
@@ -116,18 +161,18 @@ export function Lobby({ initialRoom }: { initialRoom: string | null }) {
                 setError(null);
               }}
               placeholder="or create a room…"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+              className={inputClass}
             />
             <button
               type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
             >
               Join
             </button>
-          </div>
+          </form>
 
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-        </form>
+        </div>
       </div>
     </main>
   );

@@ -8,12 +8,14 @@ export const DEFAULT_ROOMS = ["general", "random", "dev"];
 export type ChatUser = {
   id: string;
   name: string;
+  image: string | null;
 };
 
 export type ChatMessage = {
   id: string;
   userId: string;
   name: string;
+  image: string | null; // avatar at send time
   text: string;
   sentAt: string; // ISO timestamp, formatted on the client in the viewer's locale
 };

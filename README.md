@@ -2,7 +2,7 @@
 
 Realtime chat rooms built with Next.js 15, Tailwind CSS v4, Pusher Channels, MongoDB Atlas and Better Auth (Google sign-in), deployed on Vercel.
 This is the successor to WS-1 (Express + Socket.IO). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-for how it works and why it changed, and [docs/FLOW.md](docs/FLOW.md) for end-to-end diagrams.
+for how it works and why it changed, and [docs/FLOW.md](docs/FLOW.md) for end-to-end diagrams. 
 
 ## Features
 

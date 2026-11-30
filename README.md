@@ -6,7 +6,9 @@ for how it works and why it changed, and [docs/FLOW.md](docs/FLOW.md) for end-to
 
 ## Features
 
-- Google sign-in; your name and photo come from your Google account
+- Sign in with Google, or email + password (no verification yet, handy for `@yopmail.com` test accounts)
+- Lobby with your recent rooms (latest message preview), popular rooms and who's live now
+- Admin dashboard at `/admin`: stats, users (ban, roles, sign out), message moderation (soft delete/restore), room lock/clear, audit log
 - Lobby with preset rooms, custom rooms and live "who's online" counts
 - Live member list, join/leave notices and typing indicators
 - Message history saved in MongoDB Atlas, with "Load earlier messages"
@@ -67,6 +69,28 @@ npm run dev                  # http://localhost:3000
 ```
 
 Sign in with two different Google accounts (e.g. a normal and a private window) to try it.
+
+## Profile-driven routing
+
+After login the app calls `GET /api/me` for the user's profile (role, permissions, home) and
+routes from it: **admins land on the admin console, everyone else on the chat lobby.** Every page
+and screen is gated on that same profile. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#profile-the-source-of-truth-for-routing).
+
+## Admins
+
+1. Sign in once (Google or email) so your user exists.
+2. Promote yourself: `npm run make-admin -- you@example.com`
+3. Reload: an **🛡️ Admin** button appears in the lobby. From `/admin` you can promote others.
+
+Admins can only list users, ban/unban, change roles and revoke sessions (no impersonation,
+password changes or account deletion). Every admin action lands in the `auditLog` collection.
+
+## Email + password
+
+Enabled by default with **no email verification**: anyone can register any address. Set
+`EMAIL_PASSWORD_ENABLED=false` in production until verification emails (e.g. Resend) are added.
+Google sign-in never auto-links onto an existing email/password account, so a squatted address
+can't take over the real owner's Google login.
 
 ## 5. Deploy to Vercel
 

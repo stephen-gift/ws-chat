@@ -132,7 +132,15 @@ sequenceDiagram
     V->>G: Exchange code for tokens
     G-->>V: Profile: name, email, picture
     V->>DB: Upsert user + account, insert session
-    V-->>B: Set-Cookie session (+ 5-min cookie cache), redirect to room
+    V-->>B: Set-Cookie session (+ 5-min cookie cache), redirect to /auth/continue
+    B->>V: GET /api/me
+    V->>DB: Session (fresh) → user role
+    V-->>B: Profile {role, permissions, home}
+    alt role = admin
+      B->>B: Route to /admin (admin screens)
+    else role = user
+      B->>B: Route to / (lobby) or the page originally requested
+    end
   end
 
   rect rgba(147, 51, 234, 0.10)
@@ -190,6 +198,8 @@ erDiagram
   USER ||--o{ ACCOUNT : "signs in with"
   USER ||--o{ SESSION : "has"
   USER ||--o{ MESSAGE : "sends"
+  ROOM ||--o{ MESSAGE : "contains"
+  USER ||--o{ AUDIT_LOG : "admin performs"
 
   USER {
     ObjectId _id PK
@@ -197,6 +207,9 @@ erDiagram
     string email UK "user_email_uidx"
     bool emailVerified
     string image "Google photo URL"
+    string role "user or admin"
+    bool banned
+    string banReason
     date createdAt
     date updatedAt
   }
@@ -217,6 +230,21 @@ erDiagram
     string ipAddress
     string userAgent
   }
+  ROOM {
+    string _id PK "slug"
+    bool locked
+    object lockedBy "admin id + name"
+    date lockedAt
+    date clearedAt
+  }
+  AUDIT_LOG {
+    ObjectId _id PK
+    date at "index at"
+    object actor "admin id + name"
+    string action "user.ban, message.delete, ..."
+    object target "type, id, label"
+    object details
+  }
   MESSAGE {
     string _id PK "UUID"
     string room "room_sentAt"
@@ -225,6 +253,9 @@ erDiagram
     string image "snapshot at send time"
     string text "1 to 1000 chars"
     date sentAt
+    date deletedAt "null unless soft-deleted"
+    object deletedBy "admin id + name"
+    string deleteReason
   }
 ```
 

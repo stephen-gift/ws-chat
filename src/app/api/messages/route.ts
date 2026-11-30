@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { MAX_MESSAGE_LENGTH, channelForRoom, isValidRoomSlug, type ChatMessage } from "@/lib/chat";
 import { getSessionUser } from "@/lib/auth";
 import { listMessages, saveMessage } from "@/lib/messages";
+import { isRoomLocked } from "@/lib/rooms";
 import { getPusherServer } from "@/lib/pusher-server";
 
 export const dynamic = "force-dynamic";
 
 const signInRequired = () => NextResponse.json({ error: "Sign in required" }, { status: 401 });
 
-// GET /api/messages?room=general[&before=<ISO timestamp>] → { messages (oldest first), hasMore }
+// GET /api/messages?room=general[&before=<ISO timestamp>] → { messages (oldest first), hasMore, locked }
 export async function GET(request: NextRequest) {
   if (!(await getSessionUser(request))) return signInRequired();
 
@@ -21,7 +22,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    return NextResponse.json(await listMessages(room, before));
+    const [page, locked] = await Promise.all([listMessages(room, before), isRoomLocked(room)]);
+    return NextResponse.json({ ...page, locked });
   } catch (error) {
     console.error("Failed to load history", error);
     return NextResponse.json({ error: "Couldn't load message history" }, { status: 503 });
@@ -47,6 +49,15 @@ export async function POST(request: Request) {
       { error: `Messages must be 1–${MAX_MESSAGE_LENGTH} characters` },
       { status: 400 },
     );
+  }
+
+  try {
+    if (await isRoomLocked(room)) {
+      return NextResponse.json({ error: "This room is locked by an admin." }, { status: 423 });
+    }
+  } catch (error) {
+    console.error("Failed to check room state", error);
+    return NextResponse.json({ error: "Message couldn't be sent. Try again." }, { status: 503 });
   }
 
   const message: ChatMessage = {

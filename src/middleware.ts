@@ -6,10 +6,9 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   if (getSessionCookie(request)) return NextResponse.next();
 
-  const room = request.nextUrl.pathname.split("/")[2];
-  const lobby = new URL("/", request.url);
-  if (room) lobby.searchParams.set("room", room);
-  return NextResponse.redirect(lobby);
+  const login = new URL("/login", request.url);
+  login.searchParams.set("next", request.nextUrl.pathname);
+  return NextResponse.redirect(login);
 }
 
-export const config = { matcher: ["/room/:path*"] };
+export const config = { matcher: ["/room/:path*", "/admin/:path*"] };

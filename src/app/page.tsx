@@ -1,11 +1,12 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Lobby } from "@/components/Lobby";
-import { toRoomSlug } from "@/lib/chat";
+import { getProfile } from "@/lib/profile";
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ room?: string }>;
-}) {
-  const { room } = await searchParams;
-  return <Lobby initialRoom={room ? toRoomSlug(room) : null} />;
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const profile = await getProfile(await headers());
+  if (!profile) redirect("/login");
+  return <Lobby initialProfile={profile} />;
 }

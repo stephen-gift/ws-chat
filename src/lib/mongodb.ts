@@ -41,11 +41,17 @@ function connect(): Mongo {
 
 /** createIndexes is idempotent, so running it once per cold start is safe and cheap. */
 async function ensureIndexes(db: Db) {
-  await db.collection("messages").createIndexes([
-    // Room history, newest first: serves GET /api/messages?room=...&before=...
-    { key: { room: 1, sentAt: -1 }, name: "room_sentAt" },
-    // A user's messages: moderation, "my messages", per-user rate limits.
-    { key: { userId: 1, sentAt: -1 }, name: "userId_sentAt" },
+  await Promise.all([
+    db.collection("messages").createIndexes([
+      // Room history, newest first: serves GET /api/messages?room=...&before=...
+      { key: { room: 1, sentAt: -1 }, name: "room_sentAt" },
+      // A user's messages: moderation, "my messages", per-user rate limits.
+      { key: { userId: 1, sentAt: -1 }, name: "userId_sentAt" },
+      // Admin message list across all rooms, newest first.
+      { key: { sentAt: -1 }, name: "sentAt" },
+    ]),
+    // Admin audit log, newest first.
+    db.collection("auditLog").createIndexes([{ key: { at: -1 }, name: "at" }]),
   ]);
 }
 

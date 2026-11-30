@@ -138,10 +138,52 @@ src/
     pusher-server.ts         Server SDK (holds the secret; API routes only)
 ```
 
+## Profile: the source of truth for routing
+
+`GET /api/me` returns the signed-in user's **Profile**:
+
+```json
+{ "id": "…", "name": "Ada", "email": "ada@example.com", "image": null,
+  "role": "admin" | "user",
+  "permissions": ["chat:read", "chat:write", "admin:access", …],
+  "home": "/admin" | "/" }
+```
+
+- **Built in one place** (`src/lib/profile.ts`, from the database session with the cookie cache
+  bypassed). `/api/me`, the server-rendered pages (`/`, `/room/*`, `/admin`, `/login`) and every
+  `/api/admin/*` guard all call `getProfile()`, so they can't disagree.
+- **Roles → permissions → home** live in `src/lib/profile-types.ts` (`ROLE_PERMISSIONS`).
+  Admins land on `/admin`; users on `/`. Admins keep `chat:*`, so they can still open rooms.
+- **After every login** (Google callback or email) the browser goes to `/auth/continue`, which
+  calls `/api/me` and routes with `destinationFor(profile, next)`: the requested page if the role
+  allows it, otherwise the role's home. Visiting `/login` while signed in does the same.
+- **On the client**, `useProfile()` (TanStack Query, key `["me","profile"]`) is the only source of
+  identity. Server pages pass the profile in as initial data (no loading flash). It refetches on
+  focus and every 60 s; `<RoleGate permission=…>` wraps each screen and redirects to `/login`
+  (signed out / banned) or to `profile.home` (missing permission) as soon as the profile changes.
+
+## Admin
+
+- **Who:** users with `role: "admin"` (Better Auth admin plugin). Bootstrap with
+  `npm run make-admin -- <email>`; afterwards admins promote others from `/admin`.
+- **Permissions:** a custom admin role allows only `user: list, get, ban, set-role` and
+  `session: list, revoke`, with no impersonation, password setting or deletion.
+- **Gate:** `/admin` checks the role server-side; every `/api/admin/*` route re-checks it
+  (`requireAdmin`). All API routes read the session from the database (cookie cache bypassed), so a
+  ban or revoked session takes effect on the next request.
+- **Live effects over Pusher** (`src/lib/live-events.ts`): `message-deleted`, `message-restored`,
+  `room-updated` (lock), `room-cleared`, `user-removed` (banned/signed out → the browser signs out
+  and leaves; the server has already deleted their sessions).
+- **Soft delete:** messages get `deletedAt / deletedBy / deleteReason`; chat only shows
+  `deletedAt: null`. Clearing a room soft-deletes all of its messages. Restore is per message.
+- **Collections:** `rooms` (`_id` = slug, `locked`, `lockedBy`, `lockedAt`, `clearedAt`) and
+  `auditLog` (`at`, `actor`, `action`, `target`, `details`, indexed by `at`).
+
 ## Known limits and next steps
 
 - **History is kept forever.** To expire old messages, add a TTL index, e.g.
   `{ sentAt: 1 }, { expireAfterSeconds: 2592000 }` for 30 days.
+- **Email sign-up isn't verified.** Add a mail provider (e.g. Resend) and `requireEmailVerification`.
 - **Preview deployments can't sign in.** Google needs exact redirect URIs. Better Auth's
   `oAuthProxy` plugin can route preview sign-ins through production.
 - **No rate limiting.** Add a per-user rate limit in `/api/messages` (the `userId_sentAt` index

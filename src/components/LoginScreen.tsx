@@ -16,7 +16,7 @@ const URL_ERRORS: Record<string, string> = {
 };
 
 const field =
-  "mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
+  "mt-1.5 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30   ";
 
 export function LoginScreen({
   next,
@@ -73,34 +73,32 @@ export function LoginScreen({
   };
 
   return (
-    <main className="grid min-h-dvh bg-zinc-50 lg:grid-cols-2 dark:bg-zinc-950">
+    <main className="grid min-h-dvh bg-background lg:grid-cols-2">
       {/* Brand panel (desktop) */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-fuchsia-300/20 blur-3xl" />
+      <section className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-xl backdrop-blur">💬</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/15 text-xl backdrop-blur">💬</div>
           <span className="text-lg font-semibold">WS Chat</span>
         </div>
         <div className="relative max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">Talk in real time, pick up where you left off.</h2>
-          <ul className="mt-8 space-y-4 text-white/90">
+          <ul className="mt-8 space-y-4 text-primary-foreground/90">
             {[
               ["⚡", "Live rooms", "Messages, typing and presence the moment they happen."],
               ["🕘", "History that sticks", "Every room keeps its conversation, so you never lose context."],
               ["🛡️", "Moderated", "Admins keep rooms friendly, with every action on record."],
             ].map(([icon, title, body]) => (
               <li key={title} className="flex gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">{icon}</span>
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/15">{icon}</span>
                 <span>
-                  <span className="block font-medium text-white">{title}</span>
-                  <span className="text-sm text-white/75">{body}</span>
+                  <span className="block font-medium text-primary-foreground">{title}</span>
+                  <span className="text-sm text-primary-foreground/75">{body}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-sm text-white/60">Built with Next.js, Pusher and MongoDB Atlas.</p>
+        <p className="relative text-sm text-primary-foreground/60">Built with Next.js, Pusher and MongoDB Atlas.</p>
       </section>
 
       {/* Form */}
@@ -108,11 +106,11 @@ export function LoginScreen({
         <ThemeToggle className="absolute right-4 top-4" />
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center lg:text-left">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-xl text-white shadow-lg shadow-indigo-600/30 lg:hidden">💬</div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-xl text-primary-foreground shadow-lg shadow-primary/30 lg:hidden">💬</div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               {mode === "sign-in" ? "Welcome back" : "Create your account"}
             </h1>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               {mode === "sign-in" ? "Sign in to jump back into your rooms." : "It takes less than a minute."}
             </p>
           </div>
@@ -132,7 +130,7 @@ export function LoginScreen({
             type="button"
             onClick={google}
             disabled={busy !== null}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted disabled:opacity-60"
           >
             {busy === "google" ? <Spinner className="h-4 w-4" /> : <GoogleIcon />}
             {busy === "google" ? "Redirecting to Google…" : "Continue with Google"}
@@ -140,19 +138,19 @@ export function LoginScreen({
 
           {emailEnabled && (
             <>
-              <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-zinc-400">
-                <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+              <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
+                <span className="h-px flex-1 bg-muted" />
                 or with email
-                <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                <span className="h-px flex-1 bg-muted" />
               </div>
 
-              <div className="mb-4 grid grid-cols-2 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+              <div className="mb-4 grid grid-cols-2 rounded-lg bg-muted p-1">
                 {(["sign-in", "sign-up"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => switchMode(m)}
-                    className={`rounded-md py-1.5 text-sm font-medium transition ${mode === m ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50" : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"}`}
+                    className={`rounded-md py-1.5 text-sm font-medium transition ${mode === m ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {m === "sign-in" ? "Sign in" : "Create account"}
                   </button>
@@ -162,18 +160,18 @@ export function LoginScreen({
               <form onSubmit={submit} className="space-y-4">
                 {mode === "sign-up" && (
                   <label className="block">
-                    <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Name</span>
+                    <span className="text-sm font-medium text-foreground/80">Name</span>
                     <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" placeholder="Ada Lovelace" className={field} />
                   </label>
                 )}
                 <label className="block">
-                  <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Email</span>
+                  <span className="text-sm font-medium text-foreground/80">Email</span>
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com" className={field} />
                 </label>
                 <label className="block">
-                  <span className="flex items-center justify-between text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  <span className="flex items-center justify-between text-sm font-medium text-foreground/80">
                     Password
-                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-xs font-normal text-indigo-600 hover:underline dark:text-indigo-400">
+                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-xs font-normal text-primary hover:underline">
                       {showPassword ? "Hide" : "Show"}
                     </button>
                   </span>
@@ -192,7 +190,7 @@ export function LoginScreen({
                 <button
                   type="submit"
                   disabled={busy !== null}
-                  className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-60"
+                  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
                 >
                   {busy === "email" ? (
                     <span className="inline-flex items-center justify-center gap-2">
@@ -207,9 +205,9 @@ export function LoginScreen({
                 </button>
               </form>
 
-              <p className="mt-4 text-center text-sm text-zinc-500">
-                {mode === "sign-in" ? "New here? " : "Already have an account? "}
-                <button type="button" onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+              <p className="mt-4 text-center text-sm text-muted-foreground">
+                {mode === "sign-in" ? "New here?" : "Already have an account?"}
+                <button type="button" onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")} className="font-medium text-primary hover:underline">
                   {mode === "sign-in" ? "Create an account" : "Sign in"}
                 </button>
               </p>

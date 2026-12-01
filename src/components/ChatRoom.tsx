@@ -289,19 +289,19 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
     .map(([, name]) => name);
 
   return (
-    <div className="flex h-dvh bg-zinc-50 dark:bg-zinc-950">
+    <div className="flex h-dvh bg-background">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-zinc-200 bg-white/80 px-4 py-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80">
+        <header className="flex items-center gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur">
           <Link
             href="/"
-            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Back to rooms"
           >
             ←
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-semibold text-zinc-900 dark:text-zinc-50"># {room}</h1>
-            <p className="flex items-center gap-1.5 text-xs text-zinc-500">
+            <h1 className="truncate font-semibold text-foreground"># {room}</h1>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   status === "live" ? "bg-emerald-500" : status === "error" ? "bg-rose-500" : "bg-amber-400"
@@ -319,14 +319,14 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
           <button
             type="button"
             onClick={() => setShowMembers((v) => !v)}
-            className="rounded-md px-2.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted lg:hidden"
           >
             People
           </button>
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="mx-auto mb-2 max-w-3xl text-center text-xs text-zinc-400">
+          <div className="mx-auto mb-2 max-w-3xl text-center text-xs text-muted-foreground">
             {historyState === "error" && "Couldn't load earlier messages."}
             {historyState === "error" && (
               <button type="button" onClick={() => historyQuery.refetch()} className="ml-1 underline">
@@ -338,7 +338,7 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
                 type="button"
                 onClick={() => historyQuery.fetchNextPage()}
                 disabled={historyQuery.isFetchingNextPage}
-                className="rounded-full border border-zinc-200 px-3 py-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="rounded-full border border-border px-3 py-1 text-muted-foreground hover:bg-muted disabled:opacity-50"
               >
                 <Busy busy={historyQuery.isFetchingNextPage} idle="Load earlier messages" working="Loading earlier…" />
               </button>
@@ -352,16 +352,16 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
           )}
           {historyState === "ready" && !items.some((i) => i.kind === "message") && (
             <div className="mx-auto mb-6 mt-10 max-w-sm text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-xl dark:bg-indigo-500/10">👋</div>
-              <p className="font-medium text-zinc-900 dark:text-zinc-100">No messages in #{room} yet</p>
-              <p className="mt-1 text-sm text-zinc-500">{locked ? "This room is locked, so nobody can post right now." : "Say hello to get the conversation started."}</p>
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-xl">👋</div>
+              <p className="font-medium text-foreground">No messages in #{room} yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">{locked ? "This room is locked, so nobody can post right now." : "Say hello to get the conversation started."}</p>
             </div>
           )}
           <ol className="mx-auto flex max-w-3xl flex-col gap-1">
             {items.map((item, i) => {
               if (item.kind === "notice") {
                 return (
-                  <li key={item.id} className="my-2 text-center text-xs text-zinc-400">
+                  <li key={item.id} className="my-2 text-center text-xs text-muted-foreground">
                     {item.text}
                   </li>
                 );
@@ -375,25 +375,25 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
                   {!mine && (grouped ? <span className="w-7 shrink-0" /> : <Avatar name={m.name} seed={m.userId} image={m.image} size="sm" />)}
                   <div className={`flex max-w-[75%] flex-col ${mine ? "items-end" : "items-start"}`}>
                     {!grouped && (
-                      <span className="mb-1 px-1 text-xs text-zinc-500">
+                      <span className="mb-1 px-1 text-xs text-muted-foreground">
                         {mine ? "You" : m.name} · {timeFormat.format(new Date(m.sentAt))}
                       </span>
                     )}
                     <p
                       className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-snug transition-opacity ${
                         mine
-                          ? "rounded-br-md bg-indigo-600 text-white"
-                          : "rounded-bl-md bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700"
+                          ? "rounded-br-md bg-primary text-primary-foreground"
+                          : "rounded-bl-md bg-card text-foreground shadow-sm ring-1 ring-border"
                       } ${item.send?.state === "pending" ? "opacity-60" : ""} ${item.send?.state === "failed" ? "ring-2 ring-rose-500" : ""}`}
                     >
                       {m.text}
                     </p>
-                    {item.send?.state === "pending" && <span className="mt-0.5 px-1 text-[11px] text-zinc-400">Sending…</span>}
+                    {item.send?.state === "pending" && <span className="mt-0.5 px-1 text-[11px] text-muted-foreground">Sending…</span>}
                     {item.send?.state === "failed" && (
                       <span className="mt-0.5 flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-rose-600 dark:text-rose-400">
                         {item.send.error}
                         <button type="button" onClick={() => retry(item)} className="font-medium underline">Retry</button>
-                        <button type="button" onClick={() => discard(m.id)} className="text-zinc-500 underline">Remove</button>
+                        <button type="button" onClick={() => discard(m.id)} className="text-muted-foreground underline">Remove</button>
                       </span>
                     )}
                   </div>
@@ -404,9 +404,9 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
           <div ref={bottomRef} />
         </main>
 
-        <footer className="border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <footer className="border-t border-border bg-card px-4 py-3">
           <div className="mx-auto max-w-3xl">
-            <p className="h-5 text-xs text-zinc-500" aria-live="polite">
+            <p className="h-5 text-xs text-muted-foreground" aria-live="polite">
               {typingNames.length === 1 && `${typingNames[0]} is typing…`}
               {typingNames.length === 2 && `${typingNames[0]} and ${typingNames[1]} are typing…`}
               {typingNames.length > 2 && "Several people are typing…"}
@@ -434,12 +434,12 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
                 maxLength={MAX_MESSAGE_LENGTH}
                 placeholder={locked ? "This room is locked by an admin" : status === "live" ? `Message #${room}` : status === "error" ? "Couldn't connect to the room" : "Connecting…"}
                 disabled={status !== "live" || locked}
-                className="max-h-40 min-h-[42px] flex-1 resize-none rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                className="max-h-40 min-h-[42px] flex-1 resize-none rounded-xl border border-input bg-card px-3.5 py-2.5 text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={!draft.trim() || status !== "live" || locked}
-                className="h-[42px] rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-40"
+                className="h-[42px] rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
               >
                 Send
               </button>
@@ -451,14 +451,14 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
       <aside
         className={`${
           showMembers ? "fixed inset-y-0 right-0 z-10 shadow-xl" : "hidden"
-        } w-64 shrink-0 border-l border-zinc-200 bg-white p-4 lg:static lg:block lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900`}
+        } w-64 shrink-0 border-l border-border bg-card p-4 lg:static lg:block lg:shadow-none`}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{status === "live" ? `Online · ${members.length}` : "Online"}</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{status === "live" ? `Online · ${members.length}` : "Online"}</h2>
           <button
             type="button"
             onClick={() => setShowMembers(false)}
-            className="text-sm text-zinc-500 lg:hidden"
+            className="text-sm text-muted-foreground lg:hidden"
             aria-label="Close people list"
           >
             ✕
@@ -469,9 +469,9 @@ function ChatRoomView({ room, profile }: { room: string; profile: Profile }) {
           {members.map((m) => (
             <li key={m.id} className="flex items-center gap-2.5">
               <Avatar name={m.name} seed={m.id} image={m.image} size="sm" />
-              <span className="truncate text-sm text-zinc-800 dark:text-zinc-200">
+              <span className="truncate text-sm text-foreground">
                 {m.name}
-                {m.id === user.id && <span className="text-zinc-400"> (you)</span>}
+                {m.id === user.id && <span className="text-muted-foreground"> (you)</span>}
               </span>
             </li>
           ))}

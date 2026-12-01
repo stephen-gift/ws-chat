@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-md bg-zinc-200/80 dark:bg-zinc-800 ${className}`} />;
+  return <div aria-hidden className={`animate-pulse rounded-md bg-muted  ${className}`} />;
 }
 
 export function Spinner({ className = "h-3.5 w-3.5" }: { className?: string }) {

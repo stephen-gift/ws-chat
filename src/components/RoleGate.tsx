@@ -44,9 +44,9 @@ export function RoleGate({
 
 export function Splash({ label = "Loading…" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <div className="flex flex-col items-center gap-3 text-sm text-zinc-500">
-        <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-indigo-600 text-xl text-white shadow-lg shadow-indigo-600/30">💬</div>
+    <div role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-primary text-xl text-primary-foreground shadow-lg shadow-primary/30">💬</div>
         {label}
       </div>
     </div>

@@ -77,9 +77,9 @@ export function DataTable<TData extends RowData>({
     <div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-zinc-500">
+          <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
             {table.getHeaderGroups().map((group) => (
-              <tr key={group.id} className="border-b border-zinc-200 dark:border-zinc-800">
+              <tr key={group.id} className="border-b border-border">
                 {group.headers.map((header) => {
                   const align = (header.column.columnDef.meta as { align?: string } | undefined)?.align === "right";
                   const sorted = header.column.getIsSorted();
@@ -89,7 +89,7 @@ export function DataTable<TData extends RowData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-zinc-900 dark:hover:text-zinc-100 ${sorted ? "text-zinc-900 dark:text-zinc-100" : ""}`}
+                          className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground  ${sorted ? "text-foreground" : ""}`}
                         >
                           <table.FlexRender header={header} />
                           <span className="text-[10px]" aria-hidden>
@@ -107,7 +107,7 @@ export function DataTable<TData extends RowData>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className={`border-b border-zinc-100 last:border-0 dark:border-zinc-800/60 ${rowClassName?.(row.original) ?? ""}`}>
+              <tr key={row.id} className={`border-b border-border last:border-0  ${rowClassName?.(row.original) ?? ""}`}>
                 {row.getAllCells().map((cell) => {
                   const align = (cell.column.columnDef.meta as { align?: string } | undefined)?.align === "right";
                   return (
@@ -122,10 +122,10 @@ export function DataTable<TData extends RowData>({
         </table>
       </div>
 
-      {total === 0 && <div className="px-4 py-10 text-center text-sm text-zinc-500">{empty}</div>}
+      {total === 0 && <div className="px-4 py-10 text-center text-sm text-muted-foreground">{empty}</div>}
 
       {(paginate && total > PAGE_SIZES[0]) || footer ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
           {paginate && total > PAGE_SIZES[0] ? (
             <>
               <span>
@@ -137,20 +137,20 @@ export function DataTable<TData extends RowData>({
                   <select
                     value={size}
                     onChange={(e) => table.setPageSize(Number(e.target.value))}
-                    className="rounded-md border border-zinc-300 bg-white px-1.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                    className="rounded-md border border-input bg-card px-1.5 py-1 text-xs"
                   >
                     {PAGE_SIZES.map((n) => (
                       <option key={n} value={n}>{n}</option>
                     ))}
                   </select>
                 </label>
-                <button type="button" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="rounded-md border border-zinc-200 px-2 py-1 disabled:opacity-40 dark:border-zinc-700">
+                <button type="button" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">
                   ‹ Prev
                 </button>
                 <span>
                   Page {pageIndex + 1} of {table.getPageCount()}
                 </span>
-                <button type="button" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="rounded-md border border-zinc-200 px-2 py-1 disabled:opacity-40 dark:border-zinc-700">
+                <button type="button" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">
                   Next ›
                 </button>
               </div>

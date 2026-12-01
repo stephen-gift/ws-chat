@@ -35,9 +35,9 @@ export function ContinueAfterLogin({ next }: { next: string | null }) {
 
   if (error) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-zinc-50 text-sm dark:bg-zinc-950">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background text-sm">
         <p className="text-rose-600">{error}</p>
-        <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white">
+        <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground">
           Try again
         </button>
       </div>

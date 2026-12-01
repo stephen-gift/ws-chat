@@ -4,8 +4,8 @@ import { LoadingRegion, Skeleton } from "./ui/loading";
 
 export function LobbySkeleton() {
   return (
-    <LoadingRegion label="Loading your lobby" className="min-h-dvh bg-zinc-50 dark:bg-zinc-950">
-      <div className="border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+    <LoadingRegion label="Loading your lobby" className="min-h-dvh bg-background">
+      <div className="border-b border-border bg-card px-4 py-3">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
           <Skeleton className="h-8 w-8 rounded-lg" />
           <Skeleton className="h-4 w-20" />
@@ -56,9 +56,9 @@ export function MessageSkeletons({ count = 6 }: { count?: number }) {
 
 export function ChatRoomSkeleton() {
   return (
-    <LoadingRegion label="Loading room" className="flex h-dvh bg-zinc-50 dark:bg-zinc-950">
+    <LoadingRegion label="Loading room" className="flex h-dvh bg-background">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-3">
           <Skeleton className="h-7 w-7 rounded-md" />
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-28" />
@@ -68,14 +68,14 @@ export function ChatRoomSkeleton() {
         <div className="flex-1 overflow-hidden px-4 py-6">
           <MessageSkeletons />
         </div>
-        <div className="border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="border-t border-border bg-card px-4 py-3">
           <div className="mx-auto flex max-w-3xl gap-2 pt-5">
             <Skeleton className="h-[42px] flex-1 rounded-xl" />
             <Skeleton className="h-[42px] w-16 rounded-xl" />
           </div>
         </div>
       </div>
-      <div className="hidden w-64 border-l border-zinc-200 bg-white p-4 lg:block dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="hidden w-64 border-l border-border bg-card p-4 lg:block">
         <MemberSkeletons />
       </div>
     </LoadingRegion>
@@ -100,11 +100,11 @@ export function MemberSkeletons({ count = 4 }: { count?: number }) {
 export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
   return (
     <LoadingRegion label="Loading table">
-      <div className="border-b border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
+      <div className="border-b border-border px-4 py-2.5">
         <div className="flex gap-6">{Array.from({ length: cols }, (_, i) => <Skeleton key={i} className="h-3 w-16" />)}</div>
       </div>
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="flex items-center gap-6 border-b border-zinc-100 px-4 py-3.5 last:border-0 dark:border-zinc-800/60">
+        <div key={r} className="flex items-center gap-6 border-b border-border px-4 py-3.5 last:border-0">
           <div className="flex w-56 items-center gap-3">
             <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
             <div className="flex-1 space-y-1.5">
@@ -122,8 +122,8 @@ export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: nu
 
 export function AdminSkeleton() {
   return (
-    <LoadingRegion label="Loading admin console" className="min-h-dvh bg-zinc-50 lg:flex dark:bg-zinc-950">
-      <div className="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-white p-5 lg:flex dark:border-zinc-800 dark:bg-zinc-900">
+    <LoadingRegion label="Loading admin console" className="min-h-dvh bg-background lg:flex">
+      <div className="hidden w-64 shrink-0 flex-col border-r border-border bg-card p-5 lg:flex">
         <div className="flex items-center gap-3">
           <Skeleton className="h-9 w-9 rounded-xl" />
           <div className="space-y-1.5">
@@ -149,8 +149,8 @@ export function AdminSkeleton() {
 
 export function LoginSkeleton() {
   return (
-    <LoadingRegion label="Loading sign-in" className="grid min-h-dvh bg-zinc-50 lg:grid-cols-2 dark:bg-zinc-950">
-      <div className="hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 lg:block" />
+    <LoadingRegion label="Loading sign-in" className="grid min-h-dvh bg-background lg:grid-cols-2">
+      <div className="hidden bg-primary lg:block" />
       <div className="flex items-center justify-center px-4">
         <div className="w-full max-w-sm space-y-4">
           <Skeleton className="h-7 w-40" />

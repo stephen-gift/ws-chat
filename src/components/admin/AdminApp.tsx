@@ -20,6 +20,7 @@ import type { Profile } from "@/lib/profile-types";
 import { Avatar } from "../Avatar";
 import { RoleGate } from "../RoleGate";
 import { ThemeToggle } from "../ThemeToggle";
+import { ColorSchemePicker } from "../ColorSchemePicker";
 import { AdminSkeleton, TableSkeleton } from "../skeletons";
 import { Busy, Skeleton } from "../ui/loading";
 import { DataTable, columnHelper, type AdminColumn } from "./DataTable";
@@ -52,32 +53,32 @@ function useDebounced<T>(value: T, ms = 300) {
 
 const btn = {
   base: "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40",
-  neutral: "border border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800",
+  neutral: "border border-border text-foreground/80 hover:bg-muted   ",
   danger: "border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950",
 };
 const input =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
+  "rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30   ";
 
 function Badge({ tone, children }: { tone: "indigo" | "rose" | "amber" | "emerald" | "zinc"; children: ReactNode }) {
   const tones = {
-    indigo: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
+    indigo: "bg-primary/10 text-primary  ",
     rose: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
     amber: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
     emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-    zinc: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+    zinc: "bg-muted text-muted-foreground  ",
   };
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700">
+    <div className="inline-flex rounded-lg border border-border p-0.5">
       {options.map(([v, label]) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium ${v === value ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
+          className={`rounded-md px-2.5 py-1 text-xs font-medium ${v === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
         >
           {label}
         </button>
@@ -88,11 +89,11 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 
 function Panel({ title, actions, children, busy }: { title: ReactNode; actions?: ReactNode; children: ReactNode; busy?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           {title}
-          {busy && <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-indigo-600" aria-label="Refreshing" />}
+          {busy && <span className="h-3 w-3 animate-spin rounded-full border-2 border-input border-t-primary" aria-label="Refreshing" />}
         </h2>
         {actions}
       </header>
@@ -102,13 +103,13 @@ function Panel({ title, actions, children, busy }: { title: ReactNode; actions?:
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-4 py-10 text-center text-sm text-zinc-500">{children}</p>;
+  return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 function ErrorLine({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <p className="px-4 py-3 text-sm text-rose-600">
-      {error instanceof Error ? error.message : "Something went wrong."}{" "}
+      {error instanceof Error ? error.message : "Something went wrong."}{""}
       <button type="button" onClick={retry} className="underline">Retry</button>
     </p>
   );
@@ -159,45 +160,45 @@ function AdminApp({ me }: { me: Me }) {
   };
 
   return (
-    <div className="min-h-dvh bg-zinc-50 lg:flex dark:bg-zinc-950">
+    <div className="min-h-dvh bg-background lg:flex">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-900/90">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => setNavOpen(true)}
-          className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
           aria-label="Open navigation"
           aria-expanded={navOpen}
         >
           <Icon path={ICONS.menu} />
         </button>
-        <span className="flex-1 font-semibold text-zinc-900 dark:text-zinc-50">{current.label}</span>
+        <span className="flex-1 font-semibold text-foreground">{current.label}</span>
         <Avatar name={me.name} seed={me.id} image={me.image} size="sm" />
       </div>
 
       {/* Drawer backdrop (mobile) */}
-      {navOpen && <div className="fixed inset-0 z-30 bg-zinc-950/40 backdrop-blur-sm lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
+      {navOpen && <div className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-zinc-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900 ${navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-card transition-transform duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0   ${navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
         aria-label="Admin navigation"
       >
         <div className="flex items-center gap-3 px-5 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-600/30">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
             <Icon path={ICONS.shield} />
           </div>
           <div className="min-w-0">
-            <p className="font-semibold leading-tight text-zinc-900 dark:text-zinc-50">WS Chat</p>
-            <p className="text-xs text-zinc-500">Admin console</p>
+            <p className="font-semibold leading-tight text-foreground">WS Chat</p>
+            <p className="text-xs text-muted-foreground">Admin console</p>
           </div>
-          <button type="button" onClick={() => setNavOpen(false)} className="ml-auto rounded-md p-1 text-zinc-400 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800" aria-label="Close navigation">
+          <button type="button" onClick={() => setNavOpen(false)} className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-muted lg:hidden" aria-label="Close navigation">
             ✕
           </button>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Manage</p>
+          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</p>
           {NAV.map((item) => {
             const active = item.key === tab;
             return (
@@ -208,34 +209,36 @@ function AdminApp({ me }: { me: Me }) {
                 aria-current={active ? "page" : undefined}
                 className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                   active
-                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
-                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <span className={active ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300"}>
+                <span className={active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}>
                   <Icon path={item.icon} />
                 </span>
                 {item.label}
-                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />}
+                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
               </button>
             );
           })}
         </nav>
 
-        <div className="space-y-1 border-t border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="space-y-1 border-t border-border p-3">
           <div className="px-1 pb-2">
-            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Theme</p>
+            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Theme</p>
             <ThemeToggle labels />
+            <p className="mb-1.5 mt-3 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Colour scheme</p>
+            <ColorSchemePicker className="px-1" />
           </div>
-          <Link href="/" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
-            <span className="text-zinc-400"><Icon path={ICONS.back} /></span>
+          <Link href="/" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <span className="text-muted-foreground"><Icon path={ICONS.back} /></span>
             Back to chat
           </Link>
           <div className="flex items-center gap-3 rounded-lg px-3 py-2">
             <Avatar name={me.name} seed={me.id} image={me.image} size="sm" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{me.name}</p>
-              <p className="text-xs text-zinc-500">Administrator</p>
+              <p className="truncate text-sm font-medium text-foreground">{me.name}</p>
+              <p className="text-xs text-muted-foreground">Administrator</p>
             </div>
           </div>
         </div>
@@ -244,8 +247,8 @@ function AdminApp({ me }: { me: Me }) {
       {/* Content */}
       <div className="min-w-0 flex-1">
         <header className="mx-auto hidden max-w-6xl px-6 pb-2 pt-8 lg:block">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{current.label}</h1>
-          <p className="mt-1 text-sm text-zinc-500">{current.description}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{current.label}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{current.description}</p>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 lg:px-6">
           {tab === "overview" && <Overview onNavigate={go} />}
@@ -259,7 +262,7 @@ function AdminApp({ me }: { me: Me }) {
       {toastState && (
         <div
           role="status"
-          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-sm shadow-lg lg:left-[calc(50%+8rem)] ${toastState.tone === "ok" ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-rose-600 text-white"}`}
+          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-sm shadow-lg lg:left-[calc(50%+8rem)] ${toastState.tone === "ok" ? "bg-foreground text-background" : "bg-rose-600 text-primary-foreground"}`}
         >
           {toastState.msg}
         </div>
@@ -314,7 +317,7 @@ function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
   const max = Math.max(1, ...stats.messages.days.map((d) => d.count));
   const cards: { label: string; value: ReactNode; sub: string; tab: Tab; accent: string }[] = [
     { label: "Online now", value: stats.live.online ?? "—", sub: `${stats.live.rooms ?? "—"} active rooms`, tab: "rooms", accent: "text-emerald-600" },
-    { label: "Users", value: stats.users.total, sub: `+${stats.users.new7d} this week · ${stats.users.activeSessions} active sessions`, tab: "users", accent: "text-indigo-600" },
+    { label: "Users", value: stats.users.total, sub: `+${stats.users.new7d} this week · ${stats.users.activeSessions} active sessions`, tab: "users", accent: "text-primary" },
     { label: "Messages", value: stats.messages.total, sub: `${stats.messages.deleted} deleted`, tab: "messages", accent: "text-sky-600" },
     { label: "Moderation", value: stats.users.banned, sub: `banned · ${stats.users.admins} admin${stats.users.admins === 1 ? "" : "s"}`, tab: "users", accent: "text-rose-600" },
   ];
@@ -327,11 +330,11 @@ function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
             key={c.label}
             type="button"
             onClick={() => onNavigate(c.tab)}
-            className="rounded-2xl border border-zinc-200 bg-white p-4 text-left shadow-sm transition hover:border-indigo-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-700"
+            className="rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition hover:border-primary/50"
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{c.label}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{c.label}</p>
             <p className={`mt-2 text-3xl font-semibold tabular-nums ${c.accent}`}>{c.value}</p>
-            <p className="mt-1 text-xs text-zinc-500">{c.sub}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{c.sub}</p>
           </button>
         ))}
       </div>
@@ -340,9 +343,9 @@ function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         <div className="flex h-48 items-end gap-3 px-4 pb-4 pt-6">
           {stats.messages.days.map((d) => (
             <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">{d.count}</span>
-              <div className="w-full max-w-12 rounded-t-md bg-indigo-500/80" style={{ height: `${Math.max(2, (d.count / max) * 100)}%` }} title={`${d.count} messages on ${d.day}`} />
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-xs tabular-nums text-muted-foreground">{d.count}</span>
+              <div className="w-full max-w-12 rounded-t-md bg-primary/80" style={{ height: `${Math.max(2, (d.count / max) * 100)}%` }} title={`${d.count} messages on ${d.day}`} />
+              <span className="text-[11px] text-muted-foreground">
                 {new Date(`${d.day}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })}
               </span>
             </div>
@@ -381,10 +384,10 @@ function Users({ toast, onViewMessages }: { toast: Toast; onViewMessages: (u: Ad
           <div className="flex items-center gap-3">
             <Avatar name={u.name} seed={u.id} image={u.image} size="sm" />
             <div className="min-w-0">
-              <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">
-                {u.name} {u.isYou && <span className="text-xs font-normal text-zinc-400">(you)</span>}
+              <p className="truncate font-medium text-foreground">
+                {u.name} {u.isYou && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
               </p>
-              <p className="truncate text-xs text-zinc-500">{u.email}</p>
+              <p className="truncate text-xs text-muted-foreground">{u.email}</p>
             </div>
           </div>
         ),
@@ -399,7 +402,7 @@ function Users({ toast, onViewMessages }: { toast: Toast; onViewMessages: (u: Ad
               {u.role === "admin" && <Badge tone="indigo">Admin</Badge>}
               {u.banned ? <Badge tone="rose">Banned</Badge> : <Badge tone="emerald">Active</Badge>}
             </div>
-            {u.banReason && <p className="mt-1 max-w-48 truncate text-xs text-zinc-500" title={u.banReason}>“{u.banReason}”</p>}
+            {u.banReason && <p className="mt-1 max-w-48 truncate text-xs text-muted-foreground" title={u.banReason}>“{u.banReason}”</p>}
           </div>
         ),
       }),
@@ -409,10 +412,10 @@ function Users({ toast, onViewMessages }: { toast: Toast; onViewMessages: (u: Ad
         meta: { align: "right" },
         cell: ({ row: { original: u } }) => (
           <div className="tabular-nums">
-            <button type="button" onClick={() => onViewMessages(u)} className="text-indigo-600 hover:underline dark:text-indigo-400" title="View messages">
+            <button type="button" onClick={() => onViewMessages(u)} className="text-primary hover:underline" title="View messages">
               {u.messageCount}
             </button>
-            <p className="text-xs text-zinc-500">{u.lastMessageAt ? ago(u.lastMessageAt) : ""}</p>
+            <p className="text-xs text-muted-foreground">{u.lastMessageAt ? ago(u.lastMessageAt) : ""}</p>
           </div>
         ),
       }),
@@ -420,7 +423,7 @@ function Users({ toast, onViewMessages }: { toast: Toast; onViewMessages: (u: Ad
       userCol.accessor("createdAt", {
         header: "Joined",
         sortFn: "text",
-        cell: (c) => <span className="text-zinc-600 dark:text-zinc-400" title={fullDate(c.getValue())}>{ago(c.getValue())}</span>,
+        cell: (c) => <span className="text-muted-foreground" title={fullDate(c.getValue())}>{ago(c.getValue())}</span>,
       }),
       userCol.display({
         id: "actions",
@@ -517,7 +520,7 @@ function Messages({ toast, filters, setFilters }: { toast: Toast; filters: Messa
         cell: ({ row: { original: m } }) => (
           <div className="flex items-center gap-2">
             <Avatar name={m.name} seed={m.userId} image={m.image} size="sm" />
-            <button type="button" onClick={() => setFilters({ ...filters, userId: m.userId, userLabel: m.name })} className="truncate font-medium text-zinc-900 hover:underline dark:text-zinc-100">
+            <button type="button" onClick={() => setFilters({ ...filters, userId: m.userId, userLabel: m.name })} className="truncate font-medium text-foreground hover:underline">
               {m.name}
             </button>
           </div>
@@ -527,7 +530,7 @@ function Messages({ toast, filters, setFilters }: { toast: Toast; filters: Messa
         header: "Room",
         sortFn: "alphanumeric",
         cell: (c) => (
-          <button type="button" onClick={() => setFilters({ ...filters, room: c.getValue() })} className="text-indigo-600 hover:underline dark:text-indigo-400">
+          <button type="button" onClick={() => setFilters({ ...filters, room: c.getValue() })} className="text-primary hover:underline">
             #{c.getValue()}
           </button>
         ),
@@ -537,12 +540,12 @@ function Messages({ toast, filters, setFilters }: { toast: Toast; filters: Messa
         enableSorting: false,
         cell: ({ row: { original: m } }) => (
           <div className="min-w-56 max-w-xl">
-            <p className={`whitespace-pre-wrap break-words ${m.deletedAt ? "text-zinc-500 line-through decoration-zinc-400/60" : "text-zinc-800 dark:text-zinc-200"}`}>{m.text}</p>
+            <p className={`whitespace-pre-wrap break-words ${m.deletedAt ? "text-muted-foreground line-through decoration-muted-foreground/60" : "text-foreground"}`}>{m.text}</p>
             {m.deletedAt && (
               <p className="mt-1">
                 <Badge tone="rose">
                   Deleted by {m.deletedBy?.name ?? "admin"} {ago(m.deletedAt)}
-                  {m.deleteReason ? ` · ${m.deleteReason}` : ""}
+                  {m.deleteReason ?` · ${m.deleteReason}` : ""}
                 </Badge>
               </p>
             )}
@@ -552,7 +555,7 @@ function Messages({ toast, filters, setFilters }: { toast: Toast; filters: Messa
       msgCol.accessor("sentAt", {
         header: "Sent",
         sortFn: "text",
-        cell: (c) => <span className="whitespace-nowrap text-zinc-600 dark:text-zinc-400" title={fullDate(c.getValue())}>{ago(c.getValue())}</span>,
+        cell: (c) => <span className="whitespace-nowrap text-muted-foreground" title={fullDate(c.getValue())}>{ago(c.getValue())}</span>,
       }),
       msgCol.display({
         id: "actions",
@@ -581,9 +584,9 @@ function Messages({ toast, filters, setFilters }: { toast: Toast; filters: Messa
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {filters.userId && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 py-1 pl-2.5 pr-1 text-xs text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-1 pl-2.5 pr-1 text-xs text-primary">
               From {filters.userLabel || "user"}
-              <button type="button" onClick={() => setFilters({ ...filters, userId: "", userLabel: "" })} className="rounded-full px-1 hover:bg-indigo-200 dark:hover:bg-indigo-500/30" aria-label="Clear user filter">✕</button>
+              <button type="button" onClick={() => setFilters({ ...filters, userId: "", userLabel: "" })} className="rounded-full px-1 hover:bg-primary/20" aria-label="Clear user filter">✕</button>
             </span>
           )}
           <input value={filters.room} onChange={(e) => setFilters({ ...filters, room: e.target.value.toLowerCase() })} placeholder="Room" className={`${input} w-28`} />
@@ -632,7 +635,7 @@ function Rooms({ toast, onViewMessages }: { toast: Toast; onViewMessages: (room:
     const run = (r: AdminRoom, kind: "lock" | "unlock" | "clear", done: string) =>
       mutate({ path: "/api/admin/rooms", body: { room: r.slug, action: kind }, done, key: `${r.slug}:${kind}` });
     return [
-      roomCol.accessor("slug", { header: "Room", sortFn: "alphanumeric", cell: (c) => <span className="font-medium text-zinc-900 dark:text-zinc-100">#{c.getValue()}</span> }),
+      roomCol.accessor("slug", { header: "Room", sortFn: "alphanumeric", cell: (c) => <span className="font-medium text-foreground">#{c.getValue()}</span> }),
       roomCol.accessor("locked", {
         header: "Status",
         sortFn: "basic",
@@ -653,7 +656,7 @@ function Rooms({ toast, onViewMessages }: { toast: Toast; onViewMessages: (room:
           c.getValue() > 0 ? (
             <span className="inline-flex items-center gap-1.5 tabular-nums"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{c.getValue()}</span>
           ) : (
-            <span className="text-zinc-400">0</span>
+            <span className="text-muted-foreground">0</span>
           ),
       }),
       roomCol.accessor("messages", {
@@ -662,8 +665,8 @@ function Rooms({ toast, onViewMessages }: { toast: Toast; onViewMessages: (room:
         meta: { align: "right" },
         cell: ({ row: { original: r } }) => (
           <div className="tabular-nums">
-            <button type="button" onClick={() => onViewMessages(r.slug)} className="text-indigo-600 hover:underline dark:text-indigo-400">{r.messages}</button>
-            {r.deleted > 0 && <p className="text-xs text-zinc-500">{r.deleted} deleted</p>}
+            <button type="button" onClick={() => onViewMessages(r.slug)} className="text-primary hover:underline">{r.messages}</button>
+            {r.deleted > 0 && <p className="text-xs text-muted-foreground">{r.deleted} deleted</p>}
           </div>
         ),
       }),
@@ -671,7 +674,7 @@ function Rooms({ toast, onViewMessages }: { toast: Toast; onViewMessages: (room:
         id: "lastMessageAt",
         header: "Last activity",
         sortFn: "text",
-        cell: ({ row: { original: r } }) => <span className="text-zinc-600 dark:text-zinc-400">{ago(r.lastMessageAt)}</span>,
+        cell: ({ row: { original: r } }) => <span className="text-muted-foreground">{ago(r.lastMessageAt)}</span>,
       }),
       roomCol.display({
         id: "actions",
@@ -752,7 +755,7 @@ function Audit() {
     <Panel title="Audit log" busy={query.isFetching && !query.isPending && !query.isFetchingNextPage}>
       {query.error && <ErrorLine error={query.error} retry={query.refetch} />}
       {query.isPending && (
-        <div role="status" aria-live="polite" className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+        <div role="status" aria-live="polite" className="divide-y divide-border">
           <span className="sr-only">Loading audit log</span>
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-3.5">
@@ -764,28 +767,28 @@ function Audit() {
         </div>
       )}
       {entries && entries.length === 0 && <Empty>No admin actions yet.</Empty>}
-      <ol className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+      <ol className="divide-y divide-border">
         {entries?.map((e) => {
           const meta = ACTION_LABELS[e.action] ?? { label: e.action, tone: "zinc" as const };
           const extra = describe(e.details);
           return (
             <li key={e.id} className="grid gap-1.5 px-4 py-3 text-sm sm:flex sm:items-start sm:gap-3">
               <div className="flex items-center gap-2 sm:contents">
-                <span className="shrink-0 text-xs text-zinc-500 sm:w-28" title={fullDate(e.at)}>{ago(e.at)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground sm:w-28" title={fullDate(e.at)}>{ago(e.at)}</span>
                 <span className="shrink-0"><Badge tone={meta.tone}>{meta.label}</Badge></span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-zinc-800 dark:text-zinc-200">
+                <p className="text-foreground">
                   <span className="font-medium">{e.actor.name}</span> → <span className="break-words">{e.target.label}</span>
                 </p>
-                {extra && <p className="mt-0.5 text-xs text-zinc-500">{extra}</p>}
+                {extra && <p className="mt-0.5 text-xs text-muted-foreground">{extra}</p>}
               </div>
             </li>
           );
         })}
       </ol>
       {query.hasNextPage && (
-        <div className="border-t border-zinc-200 p-3 text-center dark:border-zinc-800">
+        <div className="border-t border-border p-3 text-center">
           <button type="button" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className={`${btn.base} ${btn.neutral}`}>
             <Busy busy={query.isFetchingNextPage} idle="Load more" working="Loading…" />
           </button>
